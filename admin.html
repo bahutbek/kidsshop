@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KidsShop — Админ панель</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --accent: #FFB830; --accent-dark: #D4900A; --accent-light: #FFF3D0;
+    --bg: #F7F3EE; --card: #fff; --text: #1A1208; --muted: #9A8F7E;
+    --border: #EDE5D8; --danger: #E74C3C; --success: #27AE60;
+    --radius: 14px; --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Nunito', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .topbar { background: var(--accent); padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; }
+  .topbar h1 { font-size: 18px; font-weight: 800; color: #4A2C00; }
+  .topbar span { font-size: 12px; color: #7A5500; font-weight: 700; }
+  .layout { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 52px); }
+  .sidebar { background: var(--card); border-right: 1px solid var(--border); padding: 16px 0; }
+  .nav-group { padding: 0 12px; margin-bottom: 4px; }
+  .nav-label { font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; padding: 8px 8px 4px; }
+  .nav-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: none; background: transparent; border-radius: var(--radius-sm); cursor: pointer; font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 700; color: var(--text); text-align: left; transition: background 0.12s; }
+  .nav-btn:hover { background: var(--bg); }
+  .nav-btn.active { background: var(--accent-light); color: var(--accent-dark); }
+  .nav-btn .icon { font-size: 16px; width: 20px; text-align: center; }
+  .content { padding: 24px; }
+  .page-section { display: none; }
+  .page-section.active { display: block; }
+  h2 { font-size: 20px; font-weight: 800; margin-bottom: 16px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+  .stat-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 16px; }
+  .stat-icon { font-size: 24px; margin-bottom: 8px; }
+  .stat-val { font-size: 22px; font-weight: 800; color: var(--accent-dark); }
+  .stat-label { font-size: 12px; color: var(--muted); font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
+  th { background: var(--bg); font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+  td { padding: 11px 14px; font-size: 13px; font-weight: 600; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fffdf9; }
+  .badge { display: inline-block; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 8px; }
+  .badge-pending { background: #FFF3CD; color: #856404; }
+  .badge-confirmed { background: #D1F2EB; color: #0E6655; }
+  .badge-cancelled { background: #FADBD8; color: #922B21; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: var(--radius-sm); font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; border: none; transition: opacity 0.1s; }
+  .btn:active { opacity: 0.8; }
+  .btn-primary { background: var(--accent); color: #4A2C00; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-sm { padding: 5px 10px; font-size: 11px; }
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+  .toolbar input, .toolbar select { font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 600; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card); color: var(--text); outline: none; }
+  .toolbar input:focus, .toolbar select:focus { border-color: var(--accent); }
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 1000; align-items: center; justify-content: center; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--card); border-radius: var(--radius); padding: 24px; width: 100%; max-width: 480px; box-shadow: 0 8px 40px rgba(0,0,0,0.2); }
+  .modal h3 { font-size: 17px; font-weight: 800; margin-bottom: 16px; }
+  .form-row { margin-bottom: 14px; }
+  .form-row label { display: block; font-size: 12px; font-weight: 800; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .form-row input, .form-row select, .form-row textarea { width: 100%; font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 600; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); color: var(--text); background: var(--bg); outline: none; }
+  .form-row input:focus, .form-row select:focus, .form-row textarea:focus { border-color: var(--accent); background: #fff; }
+  .form-row textarea { resize: vertical; min-height: 70px; }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+  .emoji-preview { font-size: 48px; text-align: center; padding: 12px; background: var(--accent-light); border-radius: var(--radius-sm); margin-bottom: 12px; }
+  .action-btns { display: flex; gap: 6px; }
+  .tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--accent-light); color: var(--accent-dark); }
+
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>👑 KidsShop — Панель администратора</h1>
+  <span id="adminDate"></span>
+</div>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="nav-group">
+      <div class="nav-label">Главное</div>
+      <button class="nav-btn active" onclick="showSection('dashboard',this)"><span class="icon">📊</span> Дашборд</button>
+      <button class="nav-btn" onclick="showSection('orders',this)"><span class="icon">📦</span> Заказы</button>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Каталог</div>
+      <button class="nav-btn" onclick="showSection('products',this)"><span class="icon">🏷️</span> Товары</button>
+      <button class="nav-btn" onclick="showSection('categories',this)"><span class="icon">📂</span> Категории</button>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Клиенты</div>
+      <button class="nav-btn" onclick="showSection('customers',this)"><span class="icon">👥</span> Покупатели</button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="page-section active" id="sec-dashboard">
+      <h2>📊 Дашборд</h2>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-icon">📦</div><div class="stat-val" id="stat-orders">0</div><div class="stat-label">Заказов сегодня</div></div>
+        <div class="stat-card"><div class="stat-icon">💰</div><div class="stat-val" id="stat-revenue">0</div><div class="stat-label">Выручка (сум)</div></div>
+        <div class="stat-card"><div class="stat-icon">🏷️</div><div class="stat-val" id="stat-products">12</div><div class="stat-label">Товаров в каталоге</div></div>
+        <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-val" id="stat-customers">0</div><div class="stat-label">Покупателей</div></div>
+      </div>
+      <h2>Последние заказы</h2>
+      <div id="recentOrders"></div>
+    </div>
+
+    <!-- ORDERS -->
+    <div class="page-section" id="sec-orders">
+      <h2>📦 Заказы</h2>
+      <div class="toolbar">
+        <input type="text" placeholder="Поиск заказа..." id="orderSearch" oninput="renderOrders()">
+        <select id="orderStatus" onchange="renderOrders()">
+          <option value="all">Все статусы</option>
+          <option value="Ожидает подтверждения">Ожидает</option>
+          <option value="Подтверждён">Подтверждён</option>
+          <option value="Отменён">Отменён</option>
+        </select>
+      </div>
+      <div id="ordersTable"></div>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div class="page-section" id="sec-products">
+      <h2>🏷️ Товары</h2>
+      <div class="toolbar">
+        <input type="text" placeholder="Поиск товара..." id="prodSearch" oninput="renderProductsTable()">
+        <button class="btn btn-primary" onclick="openAddProduct()">+ Добавить товар</button>
+      </div>
+      <div id="productsTable"></div>
+    </div>
+
+    <!-- CATEGORIES -->
+    <div class="page-section" id="sec-categories">
+      <h2>📂 Категории</h2>
+      <table>
+        <thead><tr><th>Категория</th><th>Кол-во товаров</th><th>Статус</th></tr></thead>
+        <tbody id="catTable"></tbody>
+      </table>
+    </div>
+
+    <!-- CUSTOMERS -->
+    <div class="page-section" id="sec-customers">
+      <h2>👥 Покупатели</h2>
+      <div id="customersTable"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ADD/EDIT PRODUCT MODAL -->
+<div class="modal-bg" id="productModal">
+  <div class="modal">
+    <h3 id="modalTitle">Добавить товар</h3>
+    <div class="emoji-preview" id="emojiPreview">📦</div>
+    <div class="form-row"><label>Эмодзи</label><input type="text" id="fEmoji" maxlength="4" oninput="document.getElementById('emojiPreview').textContent=this.value||'📦'" placeholder="🧥"></div>
+    <div class="form-row"><label>Название</label><input type="text" id="fName" placeholder="Зимний комбинезон"></div>
+    <div class="form-row"><label>Цена (сум)</label><input type="number" id="fPrice" placeholder="450000"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div class="form-row"><label>Категория</label>
+        <select id="fCat">
+          <option value="clothes">Одежда</option>
+          <option value="toys">Игрушки</option>
+          <option value="shoes">Обувь</option>
+          <option value="school">Школа</option>
+          <option value="hygiene">Гигиена</option>
+        </select>
+      </div>
+      <div class="form-row"><label>Возраст</label>
+        <select id="fAge">
+          <option value="0-2">0–2 лет</option>
+          <option value="3-6">3–6 лет</option>
+          <option value="7-12">7–12 лет</option>
+          <option value="13+">13+ лет</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row"><label>Значок</label>
+      <select id="fBadge">
+        <option value="">Без значка</option>
+        <option value="hot">🔥 Хит</option>
+        <option value="new">✨ Новинка</option>
+        <option value="sale">🏷️ Скидка</option>
+      </select>
+    </div>
+    <div class="form-row"><label>Описание</label><textarea id="fDesc" placeholder="Описание товара..."></textarea></div>
+    <div class="modal-footer">
+      <button class="btn" style="background:var(--border);color:var(--text)" onclick="closeModal()">Отмена</button>
+      <button class="btn btn-primary" onclick="saveProduct()">💾 Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let products = JSON.parse(localStorage.getItem('admin_products') || 'null') || [
+  {id:1,name:'Зимний комбинезон',emoji:'🧥',price:450000,age:'0-2',cat:'clothes',badge:'hot',desc:'Тёплый комбинезон.'},
+  {id:2,name:'Развивающий кубик',emoji:'🧊',price:95000,age:'3-6',cat:'toys',desc:'Развивающая игрушка.'},
+  {id:3,name:'Кроссовки детские',emoji:'👟',price:280000,age:'7-12',cat:'shoes',badge:'new',desc:'Лёгкие кроссовки.'},
+  {id:4,name:'Рюкзак школьный',emoji:'🎒',price:185000,age:'7-12',cat:'school',desc:'Эргономичный рюкзак.'},
+  {id:5,name:'Плюшевый мишка',emoji:'🧸',price:75000,age:'3-6',cat:'toys',badge:'hot',desc:'Мягкая игрушка.'},
+  {id:6,name:'Платье праздничное',emoji:'👗',price:320000,age:'7-12',cat:'clothes',desc:'Нарядное платье.'},
+  {id:7,name:'Сандалии летние',emoji:'🩴',price:150000,age:'3-6',cat:'shoes',badge:'sale',desc:'Удобные сандалии.'},
+  {id:8,name:'Пенал с набором',emoji:'✏️',price:85000,age:'7-12',cat:'school',desc:'Пенал + принадлежности.'},
+  {id:9,name:'Шапка вязаная',emoji:'🧢',price:55000,age:'0-2',cat:'clothes',desc:'Тёплая шапочка.'},
+  {id:10,name:'Детский шампунь',emoji:'🧴',price:45000,age:'0-2',cat:'hygiene',desc:'Гипоаллергенный шампунь.'},
+  {id:11,name:'Конструктор LEGO',emoji:'🏗️',price:320000,age:'7-12',cat:'toys',badge:'new',desc:'Классический конструктор.'},
+  {id:12,name:'Ботинки осенние',emoji:'🥾',price:220000,age:'13+',cat:'shoes',desc:'Водостойкие ботинки.'},
+];
+let orders = JSON.parse(localStorage.getItem('admin_orders') || '[]');
+let editingId = null;
+
+const catNames = {clothes:'Одежда',toys:'Игрушки',shoes:'Обувь',school:'Школа',hygiene:'Гигиена'};
+const badgeNames = {hot:'🔥 Хит',new:'✨ Новинка',sale:'🏷️ Скидка','':`—`};
+
+function fmt(n) { return (+n).toLocaleString('ru-RU') + ' сум'; }
+function saveProds() { localStorage.setItem('admin_products', JSON.stringify(products)); }
+
+function showSection(id, btn) {
+  document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='products') renderProductsTable();
+  if(id==='orders') renderOrders();
+  if(id==='categories') renderCategories();
+  if(id==='customers') renderCustomers();
+  if(id==='dashboard') renderDashboard();
+}
+
+function renderDashboard() {
+  document.getElementById('stat-orders').textContent = orders.length;
+  const rev = orders.reduce((s,o) => s + (o.total||0), 0);
+  document.getElementById('stat-revenue').textContent = rev.toLocaleString('ru-RU');
+  document.getElementById('stat-products').textContent = products.length;
+  const uids = [...new Set(orders.map(o => o.userId).filter(Boolean))];
+  document.getElementById('stat-customers').textContent = uids.length || orders.length;
+
+  const recent = orders.slice(0,5);
+  document.getElementById('recentOrders').innerHTML = recent.length ? `
+    <table>
+      <thead><tr><th>ID</th><th>Товары</th><th>Сумма</th><th>Оплата</th><th>Статус</th></tr></thead>
+      <tbody>${recent.map(o=>`<tr>
+        <td style="font-size:11px;color:var(--muted);">#${String(o.id).slice(-6)}</td>
+        <td>${(o.items||[]).map(i=>i.emoji).join(' ')}</td>
+        <td style="font-weight:800;color:var(--accent-dark);">${fmt(o.total)}</td>
+        <td>${o.method||'—'}</td>
+        <td><span class="badge badge-${statusClass(o.status)}">${o.status||'—'}</span></td>
+      </tr>`).join('')}</tbody>
+    </table>` : '<p style="color:var(--muted);font-size:14px;">Заказов пока нет</p>';
+}
+
+function statusClass(s) {
+  if(!s) return 'pending';
+  if(s.includes('Подтвер')) return 'confirmed';
+  if(s.includes('Отмен')) return 'cancelled';
+  return 'pending';
+}
+
+function renderOrders() {
+  const q = document.getElementById('orderSearch').value.toLowerCase();
+  const st = document.getElementById('orderStatus').value;
+  const filtered = orders.filter(o =>
+    (st==='all'||o.status===st) &&
+    (!q||String(o.id).includes(q)||(o.method||'').toLowerCase().includes(q))
+  );
+  document.getElementById('ordersTable').innerHTML = filtered.length ? `
+    <table>
+      <thead><tr><th>ID</th><th>Товары</th><th>Итого</th><th>Оплата</th><th>Дата</th><th>Статус</th><th>Действия</th></tr></thead>
+      <tbody>${filtered.map(o=>`<tr>
+        <td style="font-size:11px;color:var(--muted);">#${String(o.id).slice(-6)}</td>
+        <td>${(o.items||[]).map(i=>`${i.emoji} ×${i.qty}`).join(', ')}</td>
+        <td style="font-weight:800;">${fmt(o.total)}</td>
+        <td>${o.method||'—'}</td>
+        <td style="font-size:11px;">${o.date||'—'}</td>
+        <td><span class="badge badge-${statusClass(o.status)}">${o.status||'—'}</span></td>
+        <td class="action-btns">
+          <button class="btn btn-sm btn-success" onclick="updateOrderStatus(${o.id},'Подтверждён')">✅</button>
+          <button class="btn btn-sm btn-danger" onclick="updateOrderStatus(${o.id},'Отменён')">❌</button>
+        </td>
+      </tr>`).join('')}</tbody>
+    </table>` : '<p style="color:var(--muted);padding:20px 0;font-size:14px;">Заказов не найдено</p>';
+}
+
+function updateOrderStatus(id, status) {
+  const o = orders.find(x => x.id === id);
+  if(o) { o.status = status; localStorage.setItem('admin_orders', JSON.stringify(orders)); renderOrders(); }
+}
+
+function renderProductsTable() {
+  const q = document.getElementById('prodSearch').value.toLowerCase();
+  const filtered = products.filter(p => !q || p.name.toLowerCase().includes(q));
+  document.getElementById('productsTable').innerHTML = `
+    <table>
+      <thead><tr><th>Товар</th><th>Категория</th><th>Возраст</th><th>Цена</th><th>Значок</th><th>Действия</th></tr></thead>
+      <tbody>${filtered.map(p=>`<tr>
+        <td><span style="font-size:20px;">${p.emoji}</span> <span style="font-weight:700;">${p.name}</span></td>
+        <td><span class="tag">${catNames[p.cat]||p.cat}</span></td>
+        <td>${p.age} лет</td>
+        <td style="font-weight:800;color:var(--accent-dark);">${fmt(p.price)}</td>
+        <td>${badgeNames[p.badge||'']}</td>
+        <td class="action-btns">
+          <button class="btn btn-sm" style="background:var(--bg);" onclick="editProduct(${p.id})">✏️ Изм.</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteProduct(${p.id})">🗑️</button>
+        </td>
+      </tr>`).join('')}</tbody>
+    </table>
+  `;
+}
+
+function renderCategories() {
+  const cats = ['clothes','toys','shoes','school','hygiene'];
+  document.getElementById('catTable').innerHTML = cats.map(c=>`<tr>
+    <td>${catNames[c]}</td>
+    <td>${products.filter(p=>p.cat===c).length} шт.</td>
+    <td><span class="badge badge-confirmed">Активна</span></td>
+  </tr>`).join('');
+}
+
+function renderCustomers() {
+  document.getElementById('customersTable').innerHTML = orders.length ? `
+    <table>
+      <thead><tr><th>Покупатель</th><th>Заказов</th><th>Потрачено</th></tr></thead>
+      <tbody>${orders.slice(0,20).map((o,i)=>`<tr>
+        <td>Покупатель #${i+1}</td>
+        <td>1</td>
+        <td style="font-weight:800;color:var(--accent-dark);">${fmt(o.total)}</td>
+      </tr>`).join('')}</tbody>
+    </table>` : '<p style="color:var(--muted);padding:20px 0;font-size:14px;">Покупателей пока нет</p>';
+}
+
+function openAddProduct() {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'Добавить товар';
+  ['fEmoji','fName','fPrice','fDesc'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('fCat').value = 'clothes';
+  document.getElementById('fAge').value = '0-2';
+  document.getElementById('fBadge').value = '';
+  document.getElementById('emojiPreview').textContent = '📦';
+  document.getElementById('productModal').classList.add('open');
+}
+
+function editProduct(id) {
+  const p = products.find(x => x.id === id);
+  editingId = id;
+  document.getElementById('modalTitle').textContent = 'Редактировать товар';
+  document.getElementById('fEmoji').value = p.emoji;
+  document.getElementById('fName').value = p.name;
+  document.getElementById('fPrice').value = p.price;
+  document.getElementById('fCat').value = p.cat;
+  document.getElementById('fAge').value = p.age;
+  document.getElementById('fBadge').value = p.badge || '';
+  document.getElementById('fDesc').value = p.desc || '';
+  document.getElementById('emojiPreview').textContent = p.emoji;
+  document.getElementById('productModal').classList.add('open');
+}
+
+function saveProduct() {
+  const emoji = document.getElementById('fEmoji').value || '📦';
+  const name = document.getElementById('fName').value.trim();
+  const price = parseInt(document.getElementById('fPrice').value) || 0;
+  const cat = document.getElementById('fCat').value;
+  const age = document.getElementById('fAge').value;
+  const badge = document.getElementById('fBadge').value;
+  const desc = document.getElementById('fDesc').value.trim();
+  if(!name || !price) { alert('Введите название и цену!'); return; }
+  if(editingId) {
+    const p = products.find(x => x.id === editingId);
+    Object.assign(p, {emoji,name,price,cat,age,badge:badge||undefined,desc});
+  } else {
+    products.push({id:Date.now(),emoji,name,price,cat,age,badge:badge||undefined,desc});
+  }
+  saveProds();
+  closeModal();
+  renderProductsTable();
+}
+
+function deleteProduct(id) {
+  if(!confirm('Удалить товар?')) return;
+  products = products.filter(x => x.id !== id);
+  saveProds();
+  renderProductsTable();
+}
+
+function closeModal() { document.getElementById('productModal').classList.remove('open'); }
+
+document.getElementById('adminDate').textContent = new Date().toLocaleDateString('ru-RU', {day:'numeric',month:'long',year:'numeric'});
+
+// Демо заказы для отображения
+if(!orders.length) {
+  orders = [
+    {id:1710000001,items:[{emoji:'🧥',name:'Зимний комбинезон',qty:1,price:450000}],total:450000,method:'Click',date:'17.05.2026',status:'Ожидает подтверждения'},
+    {id:1710000002,items:[{emoji:'🧸',name:'Плюшевый мишка',qty:2,price:75000},{emoji:'🎒',name:'Рюкзак школьный',qty:1,price:185000}],total:335000,method:'Payme',date:'17.05.2026',status:'Подтверждён'},
+  ];
+  localStorage.setItem('admin_orders', JSON.stringify(orders));
+}
+
+renderDashboard();
+</script>
+</body>
+</html>
