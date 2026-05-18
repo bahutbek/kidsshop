@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>KidsShop — Детский магазин</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --accent: #FFB830;
+    --accent-dark: #E09000;
+    --accent-light: #FFF3D0;
+    --bg: #F7F3EE;
+    --card: #FFFFFF;
+    --text: #1A1208;
+    --muted: #9A8F7E;
+    --border: #EDE5D8;
+    --danger: #E74C3C;
+    --success: #27AE60;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Nunito', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+  /* HEADER */
+  .header { background: var(--accent); padding: 14px 16px 12px; position: sticky; top: 0; z-index: 100; }
+  .header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .logo { font-size: 18px; font-weight: 800; color: #4A2C00; display: flex; align-items: center; gap: 6px; }
+  .cart-btn { background: rgba(255,255,255,0.3); border: none; border-radius: 20px; padding: 7px 12px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 700; color: #4A2C00; position: relative; }
+  .cart-btn svg { width: 18px; height: 18px; }
+  .cart-count { background: var(--danger); color: #fff; border-radius: 10px; font-size: 10px; font-weight: 800; padding: 1px 5px; min-width: 18px; text-align: center; }
+
+  /* SEARCH */
+  .search-wrap { background: rgba(255,255,255,0.4); border-radius: 12px; display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+  .search-wrap svg { width: 15px; height: 15px; color: #7A5500; flex-shrink: 0; }
+  .search-wrap input { border: none; background: transparent; outline: none; font-family: 'Nunito', sans-serif; font-size: 14px; color: #4A2C00; width: 100%; }
+  .search-wrap input::placeholder { color: rgba(74,44,0,0.5); }
+
+  /* FILTERS */
+  .filters-section { background: #fff; padding: 10px 0 0; border-bottom: 1px solid var(--border); }
+  .cat-scroll { display: flex; gap: 8px; padding: 0 16px 10px; overflow-x: auto; scrollbar-width: none; }
+  .cat-scroll::-webkit-scrollbar { display: none; }
+  .cat-chip { white-space: nowrap; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; border: 1.5px solid var(--border); background: #fff; color: var(--muted); cursor: pointer; transition: all 0.15s; flex-shrink: 0; font-family: 'Nunito', sans-serif; }
+  .cat-chip.active { background: var(--accent); border-color: var(--accent); color: #4A2C00; }
+  .age-row { display: flex; gap: 6px; padding: 0 16px 10px; }
+  .age-chip { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 12px; border: 1.5px solid var(--border); background: #fff; color: var(--muted); cursor: pointer; font-family: 'Nunito', sans-serif; transition: all 0.15s; }
+  .age-chip.active { background: var(--accent-light); border-color: var(--accent); color: #7A5500; }
+
+  /* MAIN CONTENT */
+  .main { padding: 12px 16px 100px; }
+  .section-label { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+
+  /* PRODUCT CARD */
+  .pcard { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; cursor: pointer; transition: transform 0.15s; }
+  .pcard:active { transform: scale(0.97); }
+  .pcard-img { background: var(--accent-light); height: 100px; display: flex; align-items: center; justify-content: center; font-size: 44px; position: relative; }
+  .badge { position: absolute; top: 6px; left: 6px; font-size: 9px; font-weight: 800; padding: 3px 7px; border-radius: 8px; }
+  .badge-hot { background: var(--danger); color: #fff; }
+  .badge-new { background: var(--success); color: #fff; }
+  .badge-sale { background: #8E44AD; color: #fff; }
+  .pcard-body { padding: 10px; }
+  .pcard-name { font-size: 12px; font-weight: 700; color: var(--text); line-height: 1.3; margin-bottom: 2px; }
+  .pcard-age { font-size: 10px; color: var(--muted); margin-bottom: 6px; }
+  .pcard-footer { display: flex; align-items: center; justify-content: space-between; }
+  .pcard-price { font-size: 13px; font-weight: 800; color: var(--accent-dark); }
+  .add-btn { background: var(--accent); border: none; border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 800; color: #4A2C00; cursor: pointer; font-family: 'Nunito', sans-serif; transition: background 0.1s; }
+  .add-btn:active { background: var(--accent-dark); }
+  .added-btn { background: var(--success); color: #fff; border: none; border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 800; font-family: 'Nunito', sans-serif; }
+
+  /* EMPTY STATE */
+  .empty { text-align: center; padding: 50px 20px; color: var(--muted); }
+  .empty .emoji { font-size: 48px; margin-bottom: 10px; }
+  .empty p { font-size: 14px; font-weight: 600; }
+
+  /* CART PAGE */
+  .page { position: fixed; inset: 0; background: var(--bg); z-index: 200; transform: translateX(100%); transition: transform 0.3s cubic-bezier(.4,0,.2,1); overflow-y: auto; }
+  .page.open { transform: translateX(0); }
+  .page-header { background: var(--accent); padding: 14px 16px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 10; }
+  .back-btn { background: rgba(255,255,255,0.3); border: none; border-radius: 50%; width: 34px; height: 34px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .back-btn svg { width: 18px; height: 18px; color: #4A2C00; }
+  .page-title { font-size: 16px; font-weight: 800; color: #4A2C00; }
+  .cart-list { padding: 12px 16px; }
+  .citem { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 12px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; }
+  .citem-emoji { font-size: 32px; background: var(--accent-light); border-radius: 10px; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .citem-info { flex: 1; min-width: 0; }
+  .citem-name { font-size: 13px; font-weight: 700; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .citem-price { font-size: 12px; color: var(--muted); }
+  .qty-ctrl { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .qty-btn { background: var(--bg); border: 1.5px solid var(--border); border-radius: 8px; width: 26px; height: 26px; font-size: 16px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; font-family: 'Nunito', sans-serif; color: var(--text); }
+  .qty-num { font-size: 14px; font-weight: 800; min-width: 18px; text-align: center; }
+  .cart-empty { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .cart-footer { position: sticky; bottom: 0; background: var(--card); border-top: 1px solid var(--border); padding: 14px 16px; }
+  .total-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .total-label { font-size: 14px; font-weight: 700; color: var(--muted); }
+  .total-amount { font-size: 18px; font-weight: 800; color: var(--accent-dark); }
+  .pay-btn { width: 100%; background: var(--accent); border: none; border-radius: var(--radius-sm); padding: 14px; font-size: 15px; font-weight: 800; color: #4A2C00; cursor: pointer; font-family: 'Nunito', sans-serif; transition: background 0.1s; }
+  .pay-btn:active { background: var(--accent-dark); }
+  .pay-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .pay-opt { background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 10px; text-align: center; cursor: pointer; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .pay-opt:active { border-color: var(--accent); color: var(--accent-dark); }
+
+  /* ORDER SUCCESS */
+  .success-page { text-align: center; padding: 60px 20px; }
+  .success-icon { font-size: 64px; margin-bottom: 16px; }
+  .success-title { font-size: 22px; font-weight: 800; margin-bottom: 8px; }
+  .success-text { font-size: 14px; color: var(--muted); font-weight: 600; line-height: 1.5; }
+  .success-btn { display: inline-block; margin-top: 24px; background: var(--accent); border: none; border-radius: var(--radius-sm); padding: 12px 32px; font-size: 15px; font-weight: 800; color: #4A2C00; cursor: pointer; font-family: 'Nunito', sans-serif; }
+
+  /* BOTTOM NAV */
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: flex; z-index: 150; padding-bottom: env(safe-area-inset-bottom); }
+  .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 8px 0; font-size: 9px; font-weight: 800; color: var(--muted); cursor: pointer; gap: 3px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .nav-item svg { width: 22px; height: 22px; }
+  .nav-item.active { color: var(--accent-dark); }
+
+  /* PRODUCT DETAIL */
+  .detail-img { background: var(--accent-light); height: 200px; display: flex; align-items: center; justify-content: center; font-size: 80px; }
+  .detail-body { padding: 20px 16px; }
+  .detail-name { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+  .detail-age { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 12px; }
+  .detail-desc { font-size: 13px; color: var(--muted); font-weight: 600; line-height: 1.6; margin-bottom: 16px; }
+  .detail-price { font-size: 24px; font-weight: 800; color: var(--accent-dark); margin-bottom: 16px; }
+  .detail-add { width: 100%; background: var(--accent); border: none; border-radius: var(--radius-sm); padding: 14px; font-size: 15px; font-weight: 800; color: #4A2C00; cursor: pointer; font-family: 'Nunito', sans-serif; }
+
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.2)} 100%{transform:scale(1)} }
+  .pop { animation: pop 0.2s ease; }
+</style>
+</head>
+<body>
+
+<!-- CATALOG PAGE -->
+<div id="catalogPage">
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">👶 KidsShop</div>
+      <button class="cart-btn" onclick="openCart()">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+        Корзина <span class="cart-count" id="cartCount">0</span>
+      </button>
+    </div>
+    <div class="search-wrap">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+      <input type="text" placeholder="Поиск товаров..." id="searchInput" oninput="renderProducts()">
+    </div>
+  </div>
+
+  <div class="filters-section">
+    <div class="cat-scroll" id="catFilter">
+      <div class="cat-chip active" data-cat="all" onclick="setFilter('cat','all',this)">Все товары</div>
+      <div class="cat-chip" data-cat="clothes" onclick="setFilter('cat','clothes',this)">👗 Одежда</div>
+      <div class="cat-chip" data-cat="toys" onclick="setFilter('cat','toys',this)">🧸 Игрушки</div>
+      <div class="cat-chip" data-cat="shoes" onclick="setFilter('cat','shoes',this)">👟 Обувь</div>
+      <div class="cat-chip" data-cat="school" onclick="setFilter('cat','school',this)">🎒 Школа</div>
+      <div class="cat-chip" data-cat="hygiene" onclick="setFilter('cat','hygiene',this)">🧴 Гигиена</div>
+    </div>
+    <div class="age-row" id="ageFilter">
+      <div class="age-chip active" data-age="all" onclick="setFilter('age','all',this)">Все</div>
+      <div class="age-chip" data-age="0-2" onclick="setFilter('age','0-2',this)">0–2 лет</div>
+      <div class="age-chip" data-age="3-6" onclick="setFilter('age','3-6',this)">3–6 лет</div>
+      <div class="age-chip" data-age="7-12" onclick="setFilter('age','7-12',this)">7–12 лет</div>
+      <div class="age-chip" data-age="13+" onclick="setFilter('age','13+',this)">13+ лет</div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="section-label" id="sectionLabel">Все товары</div>
+    <div class="grid" id="productGrid"></div>
+    <div class="empty" id="emptyState" style="display:none;">
+      <div class="emoji">🔍</div>
+      <p>Ничего не найдено</p>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <div class="nav-item active">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+      Главная
+    </div>
+    <div class="nav-item" onclick="openCart()">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+      Корзина
+    </div>
+    <div class="nav-item" onclick="openOrders()">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+      Заказы
+    </div>
+  </div>
+</div>
+
+<!-- PRODUCT DETAIL PAGE -->
+<div class="page" id="detailPage">
+  <div class="page-header">
+    <button class="back-btn" onclick="closePage('detailPage')"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg></button>
+    <span class="page-title">Товар</span>
+  </div>
+  <div id="detailContent"></div>
+</div>
+
+<!-- CART PAGE -->
+<div class="page" id="cartPage">
+  <div class="page-header">
+    <button class="back-btn" onclick="closePage('cartPage')"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg></button>
+    <span class="page-title">🛒 Корзина</span>
+  </div>
+  <div class="cart-list" id="cartList"></div>
+  <div class="cart-footer" id="cartFooter" style="display:none;">
+    <div class="total-row">
+      <span class="total-label">Итого к оплате:</span>
+      <span class="total-amount" id="totalAmount">0 сум</span>
+    </div>
+    <button class="pay-btn" onclick="showPayOptions()">Оформить заказ</button>
+    <div class="pay-options" id="payOptions" style="display:none;">
+      <div class="pay-opt" onclick="pay('click')">💳 Click</div>
+      <div class="pay-opt" onclick="pay('payme')">💳 Payme</div>
+      <div class="pay-opt" onclick="pay('uzum')">🟠 Uzum Pay</div>
+      <div class="pay-opt" onclick="pay('cash')">💵 Наличные</div>
+    </div>
+  </div>
+</div>
+
+<!-- ORDERS PAGE -->
+<div class="page" id="ordersPage">
+  <div class="page-header">
+    <button class="back-btn" onclick="closePage('ordersPage')"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg></button>
+    <span class="page-title">📋 Мои заказы</span>
+  </div>
+  <div id="ordersList" style="padding:12px 16px;"></div>
+</div>
+
+<!-- SUCCESS PAGE -->
+<div class="page" id="successPage">
+  <div class="success-page">
+    <div class="success-icon">🎉</div>
+    <div class="success-title">Заказ оформлен!</div>
+    <div class="success-text">Мы свяжемся с вами в Telegram для подтверждения оплаты и доставки.</div>
+    <button class="success-btn" onclick="closeSuccess()">Продолжить покупки</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// ДАННЫЕ ТОВАРОВ — замените на API-запрос к вашему серверу
+// ============================================================
+const PRODUCTS = [
+  {id:1,name:'Зимний комбинезон',emoji:'🧥',price:450000,age:'0-2',cat:'clothes',badge:'hot',desc:'Тёплый комбинезон для самых маленьких. Материал: полиэстер + флис внутри. Размеры: 62, 68, 74, 80 см.'},
+  {id:2,name:'Развивающий кубик',emoji:'🧊',price:95000,age:'3-6',cat:'toys',desc:'Развивающая игрушка для детей 3–6 лет. Развивает моторику и логическое мышление.'},
+  {id:3,name:'Кроссовки детские',emoji:'👟',price:280000,age:'7-12',cat:'shoes',badge:'new',desc:'Лёгкие кроссовки на липучках. Размеры: 28–35. Подошва нескользящая.'},
+  {id:4,name:'Рюкзак школьный',emoji:'🎒',price:185000,age:'7-12',cat:'school',desc:'Эргономичный школьный рюкзак с ортопедической спинкой. Объём 20 л.'},
+  {id:5,name:'Плюшевый мишка',emoji:'🧸',price:75000,age:'3-6',cat:'toys',badge:'hot',desc:'Мягкая игрушка высотой 35 см. Гипоаллергенный материал.'},
+  {id:6,name:'Платье праздничное',emoji:'👗',price:320000,age:'7-12',cat:'clothes',desc:'Нарядное платье для девочек. Размеры: 116–140. Материал: шифон.'},
+  {id:7,name:'Сандалии летние',emoji:'🩴',price:150000,age:'3-6',cat:'shoes',badge:'sale',desc:'Удобные сандалии на лето. Размеры: 22–28. Кожаный ремешок.'},
+  {id:8,name:'Пенал с набором',emoji:'✏️',price:85000,age:'7-12',cat:'school',desc:'Школьный пенал + 12 карандашей + ручка + линейка в комплекте.'},
+  {id:9,name:'Шапка вязаная',emoji:'🧢',price:55000,age:'0-2',cat:'clothes',desc:'Тёплая вязаная шапочка для малышей. Размеры: 44–48.'},
+  {id:10,name:'Детский шампунь',emoji:'🧴',price:45000,age:'0-2',cat:'hygiene',desc:'Гипоаллергенный шампунь без слёз. Объём 200 мл.'},
+  {id:11,name:'Конструктор LEGO',emoji:'🏗️',price:320000,age:'7-12',cat:'toys',badge:'new',desc:'Классический конструктор 200 деталей. Развивает пространственное мышление.'},
+  {id:12,name:'Ботинки осенние',emoji:'🥾',price:220000,age:'13+',cat:'shoes',desc:'Водостойкие ботинки для осени. Размеры: 33–38.'},
+];
+
+let cart = JSON.parse(localStorage.getItem('kidsshop_cart') || '[]');
+let orders = JSON.parse(localStorage.getItem('kidsshop_orders') || '[]');
+let currentCat = 'all';
+let currentAge = 'all';
+
+// Telegram WebApp init
+const tg = window.Telegram?.WebApp;
+if(tg) { tg.ready(); tg.expand(); }
+
+function fmt(n) { return n.toLocaleString('ru-RU') + ' сум'; }
+
+function saveCart() { localStorage.setItem('kidsshop_cart', JSON.stringify(cart)); }
+
+function setFilter(type, val, el) {
+  if(type === 'cat') {
+    currentCat = val;
+    document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
+  } else {
+    currentAge = val;
+    document.querySelectorAll('.age-chip').forEach(c => c.classList.remove('active'));
+  }
+  el.classList.add('active');
+  renderProducts();
+}
+
+function renderProducts() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const filtered = PRODUCTS.filter(p => {
+    const matchCat = currentCat === 'all' || p.cat === currentCat;
+    const matchAge = currentAge === 'all' || p.age === currentAge;
+    const matchQ = !q || p.name.toLowerCase().includes(q);
+    return matchCat && matchAge && matchQ;
+  });
+
+  const badgeMap = {hot:'🔥 Хит',new:'✨ Новинка',sale:'🏷️ Скидка'};
+  const badgeClass = {hot:'badge-hot',new:'badge-new',sale:'badge-sale'};
+
+  const grid = document.getElementById('productGrid');
+  const empty = document.getElementById('emptyState');
+  
+  if(!filtered.length) {
+    grid.innerHTML = '';
+    empty.style.display = '';
+    return;
+  }
+  empty.style.display = 'none';
+  
+  const inCart = id => cart.find(x => x.id === id);
+
+  grid.innerHTML = filtered.map(p => `
+    <div class="pcard" onclick="openDetail(${p.id})">
+      <div class="pcard-img">
+        ${p.emoji}
+        ${p.badge ? `<span class="badge ${badgeClass[p.badge]}">${badgeMap[p.badge]}</span>` : ''}
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-name">${p.name}</div>
+        <div class="pcard-age">👦 ${p.age} лет</div>
+        <div class="pcard-footer">
+          <span class="pcard-price">${fmt(p.price)}</span>
+          ${inCart(p.id)
+            ? `<span class="added-btn">✓ В корзине</span>`
+            : `<button class="add-btn" onclick="event.stopPropagation();addToCart(${p.id})">+ Добавить</button>`
+          }
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  const label = document.getElementById('sectionLabel');
+  const catLabels = {all:'Все товары',clothes:'Одежда',toys:'Игрушки',shoes:'Обувь',school:'Школьные товары',hygiene:'Гигиена'};
+  label.textContent = `${catLabels[currentCat] || 'Товары'} — ${filtered.length} шт.`;
+}
+
+function addToCart(id) {
+  const p = PRODUCTS.find(x => x.id === id);
+  const ex = cart.find(x => x.id === id);
+  if(ex) ex.qty++;
+  else cart.push({...p, qty:1});
+  saveCart();
+  updateCartBadge();
+  renderProducts();
+  // Haptic
+  if(tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+}
+
+function updateCartBadge() {
+  const total = cart.reduce((s,x) => s + x.qty, 0);
+  document.getElementById('cartCount').textContent = total;
+  const badge = document.getElementById('cartCount');
+  badge.classList.remove('pop');
+  void badge.offsetWidth;
+  badge.classList.add('pop');
+}
+
+function openDetail(id) {
+  const p = PRODUCTS.find(x => x.id === id);
+  const inCart = cart.find(x => x.id === id);
+  document.getElementById('detailContent').innerHTML = `
+    <div class="detail-img">${p.emoji}</div>
+    <div class="detail-body">
+      <div class="detail-name">${p.name}</div>
+      <div class="detail-age">👦 Возраст: ${p.age} лет · 🏷️ ${({clothes:'Одежда',toys:'Игрушки',shoes:'Обувь',school:'Школа',hygiene:'Гигиена'})[p.cat]}</div>
+      <div class="detail-desc">${p.desc}</div>
+      <div class="detail-price">${fmt(p.price)}</div>
+      ${inCart
+        ? `<button class="detail-add" style="background:#27AE60;color:#fff;" onclick="openCart()">✓ В корзине — Перейти</button>`
+        : `<button class="detail-add" onclick="addToCart(${p.id});document.querySelector('.detail-add').textContent='✓ Добавлено!';document.querySelector('.detail-add').style.background='#27AE60';document.querySelector('.detail-add').style.color='#fff'">🛒 Добавить в корзину</button>`
+      }
+    </div>
+  `;
+  openPage('detailPage');
+}
+
+function renderCart() {
+  const list = document.getElementById('cartList');
+  const footer = document.getElementById('cartFooter');
+  if(!cart.length) {
+    list.innerHTML = `<div class="cart-empty"><div style="font-size:48px">🛒</div><p style="font-size:14px;font-weight:700;color:var(--muted);margin-top:12px">Корзина пуста</p></div>`;
+    footer.style.display = 'none';
+    return;
+  }
+  footer.style.display = '';
+  list.innerHTML = cart.map(item => `
+    <div class="citem">
+      <div class="citem-emoji">${item.emoji}</div>
+      <div class="citem-info">
+        <div class="citem-name">${item.name}</div>
+        <div class="citem-price">${fmt(item.price)} × ${item.qty} = ${fmt(item.price * item.qty)}</div>
+      </div>
+      <div class="qty-ctrl">
+        <button class="qty-btn" onclick="changeQty(${item.id},-1)">−</button>
+        <span class="qty-num">${item.qty}</span>
+        <button class="qty-btn" onclick="changeQty(${item.id},1)">+</button>
+      </div>
+    </div>
+  `).join('');
+  const total = cart.reduce((s,x) => s + x.price * x.qty, 0);
+  document.getElementById('totalAmount').textContent = fmt(total);
+}
+
+function changeQty(id, delta) {
+  const idx = cart.findIndex(x => x.id === id);
+  cart[idx].qty += delta;
+  if(cart[idx].qty <= 0) cart.splice(idx, 1);
+  saveCart();
+  updateCartBadge();
+  renderCart();
+  renderProducts();
+}
+
+function showPayOptions() {
+  const opts = document.getElementById('payOptions');
+  opts.style.display = opts.style.display === 'none' ? 'grid' : 'none';
+}
+
+function pay(method) {
+  const labels = {click:'Click',payme:'Payme',uzum:'Uzum Pay',cash:'Наличными'};
+  const total = cart.reduce((s,x) => s + x.price * x.qty, 0);
+  const order = {
+    id: Date.now(),
+    items: [...cart],
+    total,
+    method: labels[method],
+    date: new Date().toLocaleDateString('ru-RU'),
+    status: 'Ожидает подтверждения'
+  };
+  orders.unshift(order);
+  localStorage.setItem('kidsshop_orders', JSON.stringify(orders));
+
+  // Отправка данных боту через Telegram WebApp
+  if(tg) {
+    tg.sendData(JSON.stringify({type:'order', order}));
+  }
+
+  cart = [];
+  saveCart();
+  updateCartBadge();
+  renderCart();
+  renderProducts();
+  closePage('cartPage');
+  openPage('successPage');
+}
+
+function renderOrders() {
+  const el = document.getElementById('ordersList');
+  if(!orders.length) {
+    el.innerHTML = `<div class="cart-empty"><div style="font-size:48px">📋</div><p style="font-size:14px;font-weight:700;color:var(--muted);margin-top:12px">Заказов пока нет</p></div>`;
+    return;
+  }
+  el.innerHTML = orders.map(o => `
+    <div style="background:var(--card);border-radius:var(--radius);border:1px solid var(--border);padding:14px;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:12px;font-weight:800;color:var(--muted)">Заказ #${String(o.id).slice(-6)}</span>
+        <span style="font-size:11px;font-weight:700;background:var(--accent-light);color:var(--accent-dark);padding:3px 8px;border-radius:8px;">${o.status}</span>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">${o.date} · ${o.method}</div>
+      ${o.items.map(i=>`<div style="font-size:12px;padding:3px 0;">${i.emoji} ${i.name} × ${i.qty}</div>`).join('')}
+      <div style="font-size:15px;font-weight:800;color:var(--accent-dark);margin-top:8px;border-top:1px solid var(--border);padding-top:8px;">${fmt(o.total)}</div>
+    </div>
+  `).join('');
+}
+
+function openPage(id) { document.getElementById(id).classList.add('open'); }
+function closePage(id) { document.getElementById(id).classList.remove('open'); }
+function openCart() { renderCart(); openPage('cartPage'); }
+function openOrders() { renderOrders(); openPage('ordersPage'); }
+function closeSuccess() { closePage('successPage'); }
+
+// Init
+updateCartBadge();
+renderProducts();
+</script>
+</body>
+</html>
